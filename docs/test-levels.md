@@ -13,7 +13,7 @@
 | L3a | 仅 DIN | `d` | ✅ | 仅 `DWE` |
 | L3b | 仅 Timer | `t` | ✅ | 仅 `TWE` |
 | L3c | 仅 Alarm1 | `m` | ✅ | 仅 `A1WE` |
-| L4 | 测流 | `4` | 🔄 | 门控 OK；测 nA 须隔离 AMS1117 |
+| L4 | 测流 | `4` | ✅ | 拆 AMS1117 后 **0.11～0.3 µA** |
 
 ## 寄存器 → 状态（共用）
 
@@ -69,7 +69,8 @@
 | 2 | `0x03` `EN_OSC\|DIP`；长定时 `L4_SLEEP_SEC`；`0x35=0x40` |
 | 3 | `0x07` `SLP\|DWE\|TWE` → SLEEP |
 
-测流注意与 AMS1117 反灌见 [l4-measure.md](./l4-measure.md)。
+测流注意与 AMS1117 反灌见 [l4-measure.md](./l4-measure.md)。  
+**实测（拆 LDO）：I_sleep ≈ 0.11～0.3 µA**，L4 ✅。
 
 ## 用户 RAM
 

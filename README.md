@@ -48,7 +48,8 @@ RAK3112_test/
 
 ## L4 测流提示
 
-发 `4` → 倒计时内拔 USB，只留功耗仪供 **P1**。若已睡且 `3V3=0` 仍有约 **mA**，多为 **AMS1117 被 VCC 反灌**（VOUT 与 P1 同网），须断开 LDO 后再测。详见 docs/l4-measure.md。
+发 `4` → 倒计时内拔 USB，**拆掉 AMS1117**，仅功耗仪供 **P1**。  
+**实测 SLEEP：0.11～0.3 µA**（详见 [docs/l4-measure.md](docs/l4-measure.md)）。带 LDO 反灌时会虚高到 mA，属测法问题。
 
 ## 许可证
 

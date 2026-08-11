@@ -25,7 +25,7 @@ I2C：Wire1 = GPIO17/18，地址 `0x68`。
 | L3a | 仅 DIN | `d` + K1 | ✅ |
 | L3b | 仅 Timer | `t` | ✅ |
 | L3c | 仅 Alarm1 | `m` | ✅ |
-| L4 | 真测流 | `4` 后倒计时自动睡 | 🔄 门控 OK；须隔离 LDO 再读 nA |
+| L4 | 真测流 | `4`；拆 LDO 后 P1 测 | ✅ 0.11～0.3 µA |
 
 详细寄存器步骤见 [test-levels.md](./test-levels.md)。L4 接线见 [l4-measure.md](./l4-measure.md)。
 
