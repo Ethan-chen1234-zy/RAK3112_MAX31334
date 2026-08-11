@@ -4,7 +4,7 @@
 
 | File | Role |
 |------|------|
-| `RAK3112_test.ino` | Test application: L1–L4, serial menu, anti-brick guards |
+| `RAK3112_MAX31334.ino` | Sleep power-gate test app: L1–L4, serial menu, anti-brick guards |
 | `max31334_regs.h` | Register addresses, bit masks, timing macros, `RtcTime` |
 
 ## Design constraints

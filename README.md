@@ -1,9 +1,10 @@
-# RAK3112 + MAX31334 低功耗验证固件
+# RAK3112_MAX31334 — 休眠电源门控验证
 
 基于 **MAX31334** 片外 RTC 的电源门控（power gating）验证工程：休眠时切断 RAK3112（ESP32-S3）供电，常开域仅保留 RTC，用于对比 ESP 片内 Deep-sleep。
 
 | 项目 | 说明 |
 |------|------|
+| 工程名 | `RAK3112_MAX31334` |
 | 硬件 | `MAX31334_Test VA` + RAK3112 |
 | 固件 | Arduino（RAKwireless RAK3112） |
 | I2C | Wire1 · GPIO17(SDA) / GPIO18(SCL) · 地址 `0x68` |
@@ -30,19 +31,19 @@
 ## 仓库结构
 
 ```
-RAK3112_test/
+RAK3112_MAX31334/
 ├── README.md                 # 本文件
-├── RAK3112_test.ino          # 应用固件
+├── RAK3112_MAX31334.ino      # 应用固件
 ├── max31334_regs.h           # 寄存器与编译配置
 ├── .gitignore
 └── docs/
-    ├── README.md             # 文档索引
-    ├── hardware.md           # 硬件与电源域
-    ├── firmware.md           # 软件架构与配置
-    ├── test-plan.md          # 测试计划与验收
-    ├── power-measurement.md  # 功耗测量规程
-    ├── registers.md          # MAX31334 寄存器（规格书）
-    └── CHANGELOG.md          # 变更记录
+    ├── test_guide.md         # 同事用：独立测试流程（优先看这个）
+    ├── hardware.md
+    ├── firmware.md
+    ├── test-plan.md
+    ├── power-measurement.md
+    ├── registers.md
+    └── CHANGELOG.md
 ```
 
 ## 环境要求
@@ -53,7 +54,7 @@ RAK3112_test/
 
 ## 编译与烧录
 
-1. 打开 `RAK3112_test.ino`
+1. 打开 `RAK3112_MAX31334.ino`
 2. 开发板选择 **RAKwireless RAK3112**
 3. 选择正确 COM 口，上传
 4. 打开串口监视器（115200）；上电后自动执行 L1，随后进入菜单
@@ -61,6 +62,8 @@ RAK3112_test/
 时序宏见 `max31334_regs.h`（如 `L2_COUNTDOWN_SEC`、`L4_ARM_DELAY_SEC`）。
 
 ## 串口命令
+
+串口提示为 **英文 ASCII**（避免 SSCOM 默认 GBK 把 UTF-8 中文显示成乱码）。中文步骤见 [docs/test_guide.md](docs/test_guide.md)。
 
 | 命令 | 功能 |
 |------|------|
@@ -78,16 +81,8 @@ RAK3112_test/
 
 ## 文档
 
-完整文档见 [docs/README.md](docs/README.md)。
-
-| 文档 | 内容 |
-|------|------|
-| [hardware.md](docs/hardware.md) | 电源域、引脚、原理图要点 |
-| [firmware.md](docs/firmware.md) | 软件流程、设计约束、配置宏 |
-| [test-plan.md](docs/test-plan.md) | L0～L4 验收与寄存器步骤 |
-| [power-measurement.md](docs/power-measurement.md) | 功耗测量方法与实测数据 |
-| [registers.md](docs/registers.md) | MAX31334 寄存器与 PSW 状态机 |
-| [CHANGELOG.md](docs/CHANGELOG.md) | 版本变更 |
+- **给测试同事**：直接看 [docs/test_guide.md](docs/test_guide.md)（独立流程 + 验收 + 记录表）。
+- 设计细节： [docs/README.md](docs/README.md)。
 
 ## 已知限制
 

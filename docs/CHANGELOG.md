@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/)-style sections.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-08-11
+
+### Changed
+
+- Rename project to `RAK3112_MAX31334` (sleep power-gate validation)
+- Serial UI strings switched to ASCII English for SSCOM / GBK terminals
+- Colleague test procedure lives in `docs/test_guide.md`
+
 ## [0.2.0] — 2026-08-11
 
 ### Changed

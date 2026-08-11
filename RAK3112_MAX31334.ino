@@ -1,8 +1,10 @@
 ﻿/**
- * @file RAK3112_test.ino
- * @brief MAX31334 + RAK3112 低功耗验证板测试固件（L1 / L2 + 防死循环菜单）
+ * @file RAK3112_MAX31334.ino
+ * @brief RAK3112 + MAX31334 休眠电源门控验证固件（L1~L4 + 防死循环菜单）
  *
- * 文档：README.md 、 docs/（hardware / firmware / test-plan / power-measurement / registers）
+ * 工程：RAK3112_MAX31334
+ * 文档：README.md 、 docs/test_guide.md 、 docs/
+ * 串口日志：ASCII English（兼容 SSCOM 等默认 GBK 终端）
  * 常量/宏：max31334_regs.h
  */
 
@@ -183,7 +185,7 @@ static bool ensureOscillatorEnabled(void)
 {
   uint8_t cfg1 = 0;
   if (!rtcReadReg(REG_RTC_CONFIG1, cfg1)) {
-    Serial.println(F("[FAIL] 读 RTC_CONFIG1 失败"));
+    Serial.println(F("[FAIL] read RTC_CONFIG1"));
     return false;
   }
 
@@ -193,10 +195,10 @@ static bool ensureOscillatorEnabled(void)
   if ((cfg1 & CFG1_EN_OSC) == 0) {
     cfg1 |= CFG1_EN_OSC;
     if (!rtcWriteReg(REG_RTC_CONFIG1, cfg1)) {
-      Serial.println(F("[FAIL] 写 EN_OSC=1 失败"));
+      Serial.println(F("[FAIL] write EN_OSC=1"));
       return false;
     }
-    Serial.println(F("EN_OSC 原为0，已置1"));
+    Serial.println(F("EN_OSC was 0, now set"));
     delay(1000); /* 规格书：起振通常 <1s */
   }
   return true;
@@ -206,7 +208,7 @@ static bool checkStatus(void)
 {
   uint8_t st = 0;
   if (!rtcReadReg(REG_STATUS, st)) {
-    Serial.println(F("[FAIL] 读 STATUS 失败"));
+    Serial.println(F("[FAIL] read STATUS"));
     return false;
   }
 
@@ -214,7 +216,7 @@ static bool checkStatus(void)
                 st, (st & STATUS_OSF) ? 1 : 0, (st >> 5) & 0x01);
 
   if (st & STATUS_OSF) {
-    Serial.println(F("[WARN] OSF=1 振荡器停振标志置位"));
+    Serial.println(F("[WARN] OSF=1 oscillator stop flag set"));
   }
   return true;
 }
@@ -233,15 +235,15 @@ static bool verifyWriteReadback(void)
     .year    = 26,
   };
 
-  Serial.println(F("--- 写时间并读回 ---"));
+  Serial.println(F("--- write time + readback ---"));
   if (!rtcWriteTime(setTime)) {
-    Serial.println(F("[FAIL] 写时间失败"));
+    Serial.println(F("[FAIL] write time"));
     return false;
   }
 
   RtcTime got;
   if (!rtcReadTime(got)) {
-    Serial.println(F("[FAIL] 写后读时间失败"));
+    Serial.println(F("[FAIL] read after write"));
     return false;
   }
   printTime("wrote ", setTime);
@@ -257,22 +259,22 @@ static bool verifyWriteReadback(void)
             (got.seconds <= (uint8_t)(setTime.seconds + 2));
 
   if (!ok) {
-    Serial.println(F("[FAIL] 读回不匹配"));
+    Serial.println(F("[FAIL] readback mismatch"));
     return false;
   }
 
-  Serial.println(F("[PASS] 写读回"));
+  Serial.println(F("[PASS] write/readback"));
   return true;
 }
 
 /* 连续采样秒寄存器，证明 32.768k 晶振在跑 */
 static bool verifySecondsTick(void)
 {
-  Serial.println(F("--- 晶振走时检测 ---"));
+  Serial.println(F("--- crystal tick check ---"));
 
   RtcTime t0;
   if (!rtcReadTime(t0)) {
-    Serial.println(F("[FAIL] 走时前读时间失败"));
+    Serial.println(F("[FAIL] read time before tick"));
     return false;
   }
   printTime("t0    ", t0);
@@ -284,7 +286,7 @@ static bool verifySecondsTick(void)
     delay(TICK_POLL_MS);
     RtcTime t;
     if (!rtcReadTime(t)) {
-      Serial.println(F("[FAIL] 走时中读时间失败"));
+      Serial.println(F("[FAIL] read time during tick"));
       return false;
     }
     printTime("poll  ", t);
@@ -296,12 +298,12 @@ static bool verifySecondsTick(void)
   }
 
   if (advances == 0) {
-    Serial.println(F("[FAIL] 秒未递增（查晶振/X1/X2）"));
+    Serial.println(F("[FAIL] seconds not advancing (check Xtal/X1/X2)"));
     return false;
   }
 
-  Serial.printf("[PASS] %u 秒内秒针前进 %u 次\r\n",
-                (unsigned)TICK_SAMPLES, advances);
+  Serial.printf("[PASS] seconds advanced %u times in %u polls\r\n",
+                advances, (unsigned)TICK_SAMPLES);
   return true;
 }
 
@@ -314,10 +316,10 @@ static bool runL1(void)
                 (unsigned)SDA1, (unsigned)SCL1, MAX31334_ADDR);
 
   if (!rtcProbe()) {
-    Serial.println(F("[FAIL] 0x68 无 ACK"));
+    Serial.println(F("[FAIL] no ACK at 0x68"));
     return false;
   }
-  Serial.println(F("[PASS] I2C 探测 0x68"));
+  Serial.println(F("[PASS] I2C probe 0x68"));
 
   if (!ensureOscillatorEnabled()) {
     return false;
@@ -328,7 +330,7 @@ static bool runL1(void)
 
   RtcTime now;
   if (!rtcReadTime(now)) {
-    Serial.println(F("[FAIL] 初始读时间失败"));
+    Serial.println(F("[FAIL] initial read time"));
     return false;
   }
   printTime("now   ", now);
@@ -359,7 +361,7 @@ static bool cfgDinRisingWake(void)
   if (!rtcWriteReg(REG_RTC_CONFIG1, cfg1)) {
     return false;
   }
-  Serial.printf("RTC_CONFIG1<=0x%02X (DIP=1 上升沿, EN_OSC=1)\r\n", cfg1);
+  Serial.printf("RTC_CONFIG1<=0x%02X (DIP=1 rising, EN_OSC=1)\r\n", cfg1);
   return true;
 }
 
@@ -405,16 +407,16 @@ static bool enterPswSleep(uint8_t wakeBits, uint8_t testId, const char *hint)
 {
   (void)rtcWriteReg(REG_LAST_TEST, testId);
 
-  Serial.printf("[INFO] 关断后请测 3V3：期望约 0 V\r\n");
+  Serial.printf("[INFO] after cut, measure 3V3: expect ~0 V\r\n");
   Serial.printf("[INFO] %s\r\n", hint);
-  Serial.println(F("[INFO] 写 SLP=1（先 WAIT 再 SLEEP，PSW OFF）..."));
+  Serial.println(F("[INFO] write SLP=1 (WAIT then SLEEP, PSW OFF)..."));
   Serial.flush();
 
   const uint8_t sleepCfg =
       (uint8_t)(SLP_SLP | SLP_WSTO_15_6MS | wakeBits);
 
   if (!rtcWriteReg(REG_SLEEP_CONFIG, sleepCfg)) {
-    Serial.println(F("[FAIL] 写 SLEEP_CONFIG 失败"));
+    Serial.println(F("[FAIL] write SLEEP_CONFIG"));
     return false;
   }
 
@@ -423,15 +425,15 @@ static bool enterPswSleep(uint8_t wakeBits, uint8_t testId, const char *hint)
   Serial.flush();
 
   delay(100);
-  Serial.println(F("[FAIL] 写 SLP 后仍在运行 — PSW 未切断 VDD"));
-  Serial.println(F("       请查 Q1/Q2、PSW-CONTROL、唤醒使能位"));
+  Serial.println(F("[FAIL] still running after SLP — PSW did not cut VDD"));
+  Serial.println(F("       check Q1/Q2, PSW-CONTROL, wake enables"));
   return false;
 }
 
 static bool sleepPrepCommon(void)
 {
   if (!rtcProbe()) {
-    Serial.println(F("[FAIL] 0x68 无 ACK"));
+    Serial.println(F("[FAIL] no ACK at 0x68"));
     return false;
   }
   if (!ensureOscillatorEnabled()) {
@@ -443,7 +445,7 @@ static bool sleepPrepCommon(void)
 
   uint8_t slst = 0;
   if (rtcReadReg(REG_RTC_CONFIG2, slst)) {
-    Serial.printf("RTC_CONFIG2=0x%02X SLST=%u (0=未睡)\r\n",
+    Serial.printf("RTC_CONFIG2=0x%02X SLST=%u (0=not sleep)\r\n",
                   slst, (slst >> 7) & 0x01);
   }
   return true;
@@ -509,7 +511,7 @@ static bool cfgAlarm1FromNow(uint16_t delaySec)
     return false;
   }
 
-  Serial.printf("Alarm1 @ +%u s（时分秒匹配）\r\n", (unsigned)delaySec);
+  Serial.printf("Alarm1 @ +%u s (H:M:S match)\r\n", (unsigned)delaySec);
   return true;
 }
 
@@ -518,23 +520,23 @@ static bool cfgAlarm1FromNow(uint16_t delaySec)
  */
 static bool runL2(void)
 {
-  Serial.println(F("========== L2 电源门控 (DIN+Timer) =========="));
+  Serial.println(F("========== L2 power gate (DIN+Timer) =========="));
 
   if (!sleepPrepCommon()) {
     return false;
   }
   if (!cfgDinRisingWake()) {
-    Serial.println(F("[FAIL] DIP/EN_OSC 配置失败"));
+    Serial.println(F("[FAIL] DIP/EN_OSC config"));
     return false;
   }
   if (!cfgCountdownSeconds(L2_COUNTDOWN_SEC)) {
-    Serial.println(F("[FAIL] 倒计时配置失败"));
+    Serial.println(F("[FAIL] countdown config"));
     return false;
   }
 
   char hint[96];
   snprintf(hint, sizeof(hint),
-           "唤醒：等约 %u s，或按 K1(DIN 上升沿)",
+           "Wake: wait ~%u s, or press K1 (DIN rising)",
            (unsigned)L2_COUNTDOWN_SEC);
   return enterPswSleep((uint8_t)(SLP_DWE | SLP_TWE), TEST_ID_L2, hint);
 }
@@ -542,26 +544,26 @@ static bool runL2(void)
 /* L3a：仅 DWE — 必须按 K1，定时器关闭 */
 static bool runL3a_DinOnly(void)
 {
-  Serial.println(F("========== L3a 仅 DIN 唤醒 =========="));
+  Serial.println(F("========== L3a DIN-only wake =========="));
 
   if (!sleepPrepCommon()) {
     return false;
   }
   (void)timerStop();
   if (!cfgDinRisingWake()) {
-    Serial.println(F("[FAIL] DIP 配置失败"));
+    Serial.println(F("[FAIL] DIP config"));
     return false;
   }
 
   return enterPswSleep(
       SLP_DWE, TEST_ID_L3A,
-      "唤醒：只能按 K1（DIN 上升沿）。无定时，不按键则保持掉电");
+      "Wake: press K1 only (DIN rising). No timer; stays off until key");
 }
 
 /* L3b：仅 TWE — 不要按键干扰；不使能 DWE */
 static bool runL3b_TimerOnly(void)
 {
-  Serial.println(F("========== L3b 仅 Countdown 唤醒 =========="));
+  Serial.println(F("========== L3b Countdown-only wake =========="));
 
   if (!sleepPrepCommon()) {
     return false;
@@ -571,13 +573,13 @@ static bool runL3b_TimerOnly(void)
     return false;
   }
   if (!cfgCountdownSeconds(L2_COUNTDOWN_SEC)) {
-    Serial.println(F("[FAIL] 倒计时配置失败"));
+    Serial.println(F("[FAIL] countdown config"));
     return false;
   }
 
   char hint[80];
   snprintf(hint, sizeof(hint),
-           "唤醒：仅定时约 %u s（请勿依赖按键；DWE=0）",
+           "Wake: timer ~%u s only (do not rely on key; DWE=0)",
            (unsigned)L2_COUNTDOWN_SEC);
   return enterPswSleep(SLP_TWE, TEST_ID_L3B, hint);
 }
@@ -585,20 +587,20 @@ static bool runL3b_TimerOnly(void)
 /* L3c：仅 A1WE — Alarm1 相对当前 +L3_ALARM_DELAY_SEC */
 static bool runL3c_AlarmOnly(void)
 {
-  Serial.println(F("========== L3c 仅 Alarm1 唤醒 =========="));
+  Serial.println(F("========== L3c Alarm1-only wake =========="));
 
   if (!sleepPrepCommon()) {
     return false;
   }
   (void)timerStop();
   if (!cfgAlarm1FromNow(L3_ALARM_DELAY_SEC)) {
-    Serial.println(F("[FAIL] Alarm1 配置失败"));
+    Serial.println(F("[FAIL] Alarm1 config"));
     return false;
   }
 
   char hint[80];
   snprintf(hint, sizeof(hint),
-           "唤醒：仅 Alarm1，约 %u s 后（DWE=0 TWE=0）",
+           "Wake: Alarm1 only, ~%u s (DWE=0 TWE=0)",
            (unsigned)L3_ALARM_DELAY_SEC);
   return enterPswSleep(SLP_A1WE, TEST_ID_L3C, hint);
 }
@@ -613,29 +615,29 @@ static bool runL3c_AlarmOnly(void)
  */
 static bool runL4_Measure(void)
 {
-  Serial.println(F("========== L4 真低功耗测流 =========="));
-  Serial.println(F("推荐流程（先发指令，再自己动手）："));
-  Serial.println(F("  A. 现已 USB 供电：先看电源计上的 I_active（清醒功耗）"));
-  Serial.printf( "  B. 发完本命令后约 %u s 内：可拔 USB / 改接电源计到 P1\r\n",
+  Serial.println(F("========== L4 sleep-current measure =========="));
+  Serial.println(F("Flow (command first, then rewire yourself):"));
+  Serial.println(F("  A. USB powered: note I_active on meter"));
+  Serial.printf("  B. Within ~%u s: unplug USB / move meter to P1\r\n",
                 (unsigned)L4_ARM_DELAY_SEC);
-  Serial.println(F("  C. 倒计时结束自动 SLP（无需再发串口）→ 看 I_sleep"));
-  Serial.printf( "  D. 休眠约 %u s 后自动醒，或按 K1 提前醒\r\n",
+  Serial.println(F("  C. Auto SLP after countdown (no more serial) -> read I_sleep"));
+  Serial.printf("  D. Wake after ~%u s sleep, or press K1 early\r\n",
                 (unsigned)L4_SLEEP_SEC);
-  Serial.println(F("注意：USB+AMS1117 下 I_sleep 仍含 LDO，只能看「掉电前后差值」；"));
-  Serial.println(F("      要近 nA 真值须拔 USB，仅 P1/电源计供 VCC。"));
-  Serial.println(F("倒计时期间发 'a' 可取消。"));
+  Serial.println(F("Note: with USB+AMS1117, I_sleep includes LDO; delta only;"));
+  Serial.println(F("      for nA-class: unplug USB, supply VCC from P1/meter only."));
+  Serial.println(F("Send 'a' during countdown to abort."));
   Serial.flush();
 
   /* 倒计时：允许中途 'a' 取消；不依赖后续串口 */
   for (uint16_t left = L4_ARM_DELAY_SEC; left > 0; left--) {
-    Serial.printf("[L4] %u s 后自动进睡...\r\n", (unsigned)left);
+    Serial.printf("[L4] auto-sleep in %u s...\r\n", (unsigned)left);
     Serial.flush();
     const uint32_t sliceEnd = millis() + 1000UL;
     while ((int32_t)(millis() - sliceEnd) < 0) {
       if (Serial.available()) {
         const int ch = Serial.read();
         if (ch == 'a' || ch == 'A') {
-          Serial.println(F("[L4] 已取消"));
+          Serial.println(F("[L4] aborted"));
           return false;
         }
       }
@@ -643,24 +645,24 @@ static bool runL4_Measure(void)
     }
   }
 
-  Serial.println(F("[L4] 时间到 → 配置唤醒并写 SLP（此后可无串口）"));
+  Serial.println(F("[L4] time up -> config wake + SLP (serial optional after)"));
   Serial.flush();
 
   if (!sleepPrepCommon()) {
     return false;
   }
   if (!cfgDinRisingWake()) {
-    Serial.println(F("[FAIL] DIP 配置失败"));
+    Serial.println(F("[FAIL] DIP config"));
     return false;
   }
   if (!cfgCountdownSeconds(L4_SLEEP_SEC)) {
-    Serial.println(F("[FAIL] 长定时配置失败"));
+    Serial.println(F("[FAIL] long timer config"));
     return false;
   }
 
   char hint[96];
   snprintf(hint, sizeof(hint),
-           "已掉电测流：约 %u s 或按 K1 唤醒",
+           "Measuring while off: ~%u s or press K1 to wake",
            (unsigned)L4_SLEEP_SEC);
   return enterPswSleep((uint8_t)(SLP_DWE | SLP_TWE), TEST_ID_L4, hint);
 }
@@ -683,7 +685,7 @@ static void printLastTestId(void)
   if (!rtcReadReg(REG_LAST_TEST, id)) {
     return;
   }
-  Serial.printf("[INFO] 上次进睡测试: 0x%02X (%s)\r\n", id, testIdName(id));
+  Serial.printf("[INFO] last sleep test: 0x%02X (%s)\r\n", id, testIdName(id));
 }
 
 /* ========== 防死循环 / 恢复 ========== */
@@ -701,7 +703,7 @@ static bool cycleArmWrite(uint8_t arm)
 /* 清循环武装，并尽量把 PSW 状态机拉回可配置的清醒态 */
 static bool forceStayAwake(const char *why)
 {
-  Serial.printf("[SAFE] 保持清醒（%s）\r\n", why);
+  Serial.printf("[SAFE] stay awake (%s)\r\n", why);
 
   (void)cycleArmWrite(0x00);
   (void)timerStop();
@@ -725,17 +727,17 @@ static bool bootPinHeld(void)
 
 static void printMenu(void)
 {
-  Serial.println(F("---------- 菜单 ----------"));
-  Serial.println(F("  s  L2  单次休眠 (DIN+Timer)"));
-  Serial.println(F("  c  L2  循环休眠 (武装；a/BOOT 退出)"));
-  Serial.println(F("  d  L3a 仅 DIN 唤醒后休眠 (必须按 K1)"));
-  Serial.println(F("  t  L3b 仅 Countdown 唤醒后休眠"));
-  Serial.println(F("  m  L3c 仅 Alarm1 唤醒后休眠"));
-  Serial.println(F("  4  L4  测流：发4后倒计时自动睡(可拔USB看表)"));
-  Serial.println(F("  a  取消循环武装，保持上电"));
-  Serial.println(F("  1  再跑一遍 L1"));
-  Serial.println(F("  h  帮助"));
-  Serial.println(F("烧录恢复: DIN上电 -> 按住BOOT -> 点RESET"));
+  Serial.println(F("---------- MENU ----------"));
+  Serial.println(F("  s  L2  one-shot sleep (DIN+Timer)"));
+  Serial.println(F("  c  L2  cycle sleep (armed; a/BOOT exit)"));
+  Serial.println(F("  d  L3a DIN-only sleep (must press K1)"));
+  Serial.println(F("  t  L3b Countdown-only sleep"));
+  Serial.println(F("  m  L3c Alarm1-only sleep"));
+  Serial.println(F("  4  L4  measure: auto-sleep after arm delay (unplug USB OK)"));
+  Serial.println(F("  a  clear cycle arm, stay powered"));
+  Serial.println(F("  1  rerun L1"));
+  Serial.println(F("  h  help"));
+  Serial.println(F("Flash recovery: wake via DIN -> hold BOOT -> tap RESET"));
   Serial.println(F("--------------------------"));
 }
 
@@ -745,20 +747,20 @@ static void printMenu(void)
  */
 static bool waitSafeWindow(void)
 {
-  Serial.printf("[SAFE] %u 秒窗口：发 'a' 或按住 BOOT 可取消循环休眠\r\n",
+  Serial.printf("[SAFE] %u s window: send 'a' or hold BOOT to cancel cycle\r\n",
                 (unsigned)SAFE_WINDOW_SEC);
   Serial.flush();
 
   const uint32_t deadline = millis() + (SAFE_WINDOW_SEC * 1000UL);
   while ((int32_t)(millis() - deadline) < 0) {
     if (bootPinHeld()) {
-      forceStayAwake("按住 BOOT");
+      forceStayAwake("hold BOOT");
       return false;
     }
     if (Serial.available()) {
       const int ch = Serial.read();
       if (ch == 'a' || ch == 'A' || ch == 'x' || ch == 'X') {
-        forceStayAwake("串口中止");
+        forceStayAwake("serial abort");
         return false;
       }
     }
@@ -779,7 +781,7 @@ static void handleSerialCommand(void)
         break;
       case 'a':
       case 'A':
-        forceStayAwake("串口 a");
+        forceStayAwake("serial a");
         break;
       case '1':
         (void)runL1();
@@ -788,42 +790,42 @@ static void handleSerialCommand(void)
       case 's':
       case 'S':
         (void)cycleArmWrite(0x00);
-        Serial.println(F("[L2] 单次休眠 (DIN+Timer)"));
+        Serial.println(F("[L2] one-shot sleep (DIN+Timer)"));
         delay(300);
         (void)runL2();
         break;
       case 'c':
       case 'C':
         (void)cycleArmWrite(CYCLE_ARM_MAGIC);
-        Serial.println(F("[L2] 已武装循环 — 每次唤醒后还会再睡"));
-        Serial.println(F("     下次启动安全窗内发 'a' 或按住 BOOT 退出"));
+        Serial.println(F("[L2] cycle armed — will re-sleep after each wake"));
+        Serial.println(F("     next boot: send 'a' or hold BOOT in safe window to exit"));
         delay(300);
         (void)runL2();
         break;
       case 'd':
       case 'D':
         (void)cycleArmWrite(0x00);
-        Serial.println(F("[L3a] 仅 DIN — 掉电后请按 K1"));
+        Serial.println(F("[L3a] DIN-only — press K1 after power-off"));
         delay(300);
         (void)runL3a_DinOnly();
         break;
       case 't':
       case 'T':
         (void)cycleArmWrite(0x00);
-        Serial.println(F("[L3b] 仅 Countdown"));
+        Serial.println(F("[L3b] Countdown-only"));
         delay(300);
         (void)runL3b_TimerOnly();
         break;
       case 'm':
       case 'M':
         (void)cycleArmWrite(0x00);
-        Serial.println(F("[L3c] 仅 Alarm1"));
+        Serial.println(F("[L3c] Alarm1-only"));
         delay(300);
         (void)runL3c_AlarmOnly();
         break;
       case '4':
         (void)cycleArmWrite(0x00);
-        Serial.println(F("[L4] 真测流流程"));
+        Serial.println(F("[L4] measure flow"));
         (void)runL4_Measure();
         break;
       default:
@@ -855,7 +857,7 @@ void setup()
   } else {
     Serial.println(F("\r\n========== BOOT =========="));
   }
-  Serial.println(F("RAK3112 + MAX31334 测试 (L1~L4 + 安全菜单)"));
+  Serial.println(F("RAK3112_MAX31334 sleep gate test (L1~L4 + safe menu)"));
   Serial.printf("L1=%d AUTO=%d Timer=%us Alarm=%us L4arm=%us L4sleep=%us SAFE=%us\r\n",
                 RUN_L1, L2_AUTO_IF_ARMED, (unsigned)L2_COUNTDOWN_SEC,
                 (unsigned)L3_ALARM_DELAY_SEC, (unsigned)L4_ARM_DELAY_SEC,
@@ -864,19 +866,19 @@ void setup()
   /* 上电若已按住 BOOT：直接禁止自动睡，方便进下载/调试 */
   if (bootPinHeld()) {
     if (rtcProbe()) {
-      forceStayAwake("上电按住 BOOT");
+      forceStayAwake("BOOT held at power-up");
     } else {
-      Serial.println(F("[SAFE] 按住 BOOT（RTC 无应答，仍跳过自动睡）"));
+      Serial.println(F("[SAFE] BOOT held (RTC NACK; still skip auto-sleep)"));
     }
   }
 
 #if RUN_L1
   if (!runL1()) {
-    Serial.println(F("[WARN] L1 失败；若总线恢复仍可用菜单"));
+    Serial.println(F("[WARN] L1 failed; menu still usable if bus recovers"));
   }
 #else
   if (!rtcProbe() || !ensureOscillatorEnabled()) {
-    Serial.println(F("[WARN] RTC 未就绪"));
+    Serial.println(F("[WARN] RTC not ready"));
   }
 #endif
 
@@ -885,21 +887,21 @@ void setup()
   uint8_t arm = 0;
   (void)cycleArmRead(arm);
   Serial.printf("[INFO] cycle_arm=0x%02X (%s)\r\n",
-                arm, (arm == CYCLE_ARM_MAGIC) ? "已武装循环" : "空闲");
+                arm, (arm == CYCLE_ARM_MAGIC) ? "cycle armed" : "idle");
 
   printMenu();
 
 #if L2_AUTO_IF_ARMED
   if (arm == CYCLE_ARM_MAGIC) {
-    Serial.println(F("[INFO] 循环已武装 — 先安全窗，再 L2（或中止）"));
+    Serial.println(F("[INFO] cycle armed — safe window, then L2 (or abort)"));
     if (waitSafeWindow()) {
       (void)runL2();
     }
   } else {
-    Serial.println(F("[INFO] 空闲：不自动休眠。需要时发 s/c/d/t/m/4。"));
+    Serial.println(F("[INFO] idle: no auto-sleep. Send s/c/d/t/m/4 when needed."));
   }
 #else
-  Serial.println(F("[INFO] L2_AUTO_IF_ARMED=0；仅串口命令可休眠。"));
+  Serial.println(F("[INFO] L2_AUTO_IF_ARMED=0; sleep only via serial cmds."));
   (void)arm;
 #endif
 }

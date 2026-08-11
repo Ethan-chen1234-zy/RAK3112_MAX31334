@@ -1,6 +1,6 @@
 # Test Plan
 
-Firmware: `RAK3112_test.ino`, `max31334_regs.h`  
+Firmware: `RAK3112_MAX31334.ino`, `max31334_regs.h`  
 PSW states (datasheet): **ACTIVE** → **WAIT** → **SLEEP** (PSW OFF).
 
 ## Summary
