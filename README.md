@@ -1,56 +1,100 @@
-# RAK3112 + MAX31334 低功耗验证
+# RAK3112 + MAX31334 低功耗验证固件
 
-用片外 RTC（MAX31334）做 **电源门控**：休眠时切断 RAK3112 供电，对比 ESP Deep-sleep。
+基于 **MAX31334** 片外 RTC 的电源门控（power gating）验证工程：休眠时切断 RAK3112（ESP32-S3）供电，常开域仅保留 RTC，用于对比 ESP 片内 Deep-sleep。
 
-## 快速开始
+| 项目 | 说明 |
+|------|------|
+| 硬件 | `MAX31334_Test VA` + RAK3112 |
+| 固件 | Arduino（RAKwireless RAK3112） |
+| I2C | Wire1 · GPIO17(SDA) / GPIO18(SCL) · 地址 `0x68` |
+| 状态 | L0～L4 功能验证通过 |
 
-1. Arduino IDE：开发板选 **RAKwireless RAK3112**，打开本目录 `RAK3112_test.ino`
-2. USB 烧录，串口 **115200**
-3. 上电跑 L1 后进入菜单；常用键：
+## 主要结果
 
-| 键 | 作用 |
-|----|------|
-| `s` / `c` / `a` | L2 单次 / 循环 / 取消 |
-| `d` / `t` / `m` | L3 仅按键 / 仅定时 / 仅闹钟 |
-| `4` | L4 测流（约 20s 后自动睡，可拔 USB 看表） |
-| `1` / `h` | 再测 L1 / 帮助 |
+| 状态 | 电流（本板实测） | 备注 |
+|------|------------------|------|
+| ACTIVE（仅 P1） | ~41 mA | MCU 工作 |
+| SLEEP（PSW OFF，拆除 AMS1117） | **0.11～0.3 µA** | 近 RTC 量级 |
+| MAX31334 规格 typ | ~70 nA | 芯片守时电流 |
+| ESP32-S3 Deep-sleep（规格） | ~µA 级 | 对照 |
 
-I2C：**Wire1 = GPIO17/18**，器件地址 **`0x68`**。
+> 若从 P1 供电且 AMS1117 仍接在 VCC 上，SLEEP 电流会虚高到 mA（LDO 输出反灌）。测极限休眠须隔离或拆除 LDO。详见 [docs/power-measurement.md](docs/power-measurement.md)。
 
-## 目录
+## 功能特性
+
+- L1：I2C 探测、时历读写、晶振走时
+- L2：PSW 电源门控（单次 / 循环）+ 防死循环菜单
+- L3：唤醒源分项（DIN / Countdown / Alarm1）
+- L4：测流专用进睡（发令后倒计时自动休眠，便于拔 USB）
+
+## 仓库结构
 
 ```
 RAK3112_test/
-├── RAK3112_test.ino      # 固件
-├── max31334_regs.h       # 宏与寄存器定义
-├── README.md
+├── README.md                 # 本文件
+├── RAK3112_test.ino          # 应用固件
+├── max31334_regs.h           # 寄存器与编译配置
 ├── .gitignore
 └── docs/
-    ├── overview.md       # 板卡说明、菜单、测试状态
-    ├── software.md       # 软件流程与宏
-    ├── test-levels.md    # L0～L4 寄存器→状态（主留档）
-    ├── registers.md      # 规格书寄存器详解
-    ├── l4-measure.md     # L4 测流步骤与 AMS1117 注意
-    └── changelog.md      # 变更摘要
+    ├── README.md             # 文档索引
+    ├── hardware.md           # 硬件与电源域
+    ├── firmware.md           # 软件架构与配置
+    ├── test-plan.md          # 测试计划与验收
+    ├── power-measurement.md  # 功耗测量规程
+    ├── registers.md          # MAX31334 寄存器（规格书）
+    └── CHANGELOG.md          # 变更记录
 ```
 
-## 文档怎么读
+## 环境要求
 
-| 需求 | 文档 |
+- Arduino IDE 2.x（或兼容环境）
+- 开发板支持包：ESP32 + **RAKwireless RAK3112**
+- USB 串口工具，波特率 **115200**
+
+## 编译与烧录
+
+1. 打开 `RAK3112_test.ino`
+2. 开发板选择 **RAKwireless RAK3112**
+3. 选择正确 COM 口，上传
+4. 打开串口监视器（115200）；上电后自动执行 L1，随后进入菜单
+
+时序宏见 `max31334_regs.h`（如 `L2_COUNTDOWN_SEC`、`L4_ARM_DELAY_SEC`）。
+
+## 串口命令
+
+| 命令 | 功能 |
 |------|------|
-| 菜单与通过状态 | [docs/overview.md](docs/overview.md) |
-| 软件流程 / 改时序 | [docs/software.md](docs/software.md) |
-| 某层写哪些寄存器 | [docs/test-levels.md](docs/test-levels.md) |
-| 规格书位域 | [docs/registers.md](docs/registers.md) |
-| 测电流偏高 | [docs/l4-measure.md](docs/l4-measure.md) |
+| `s` | L2 单次休眠（DIN + Timer） |
+| `c` | L2 循环休眠（下次用 `a` 或 BOOT 退出） |
+| `a` | 取消循环武装，保持上电 |
+| `d` | L3a 仅 DIN 唤醒 |
+| `t` | L3b 仅 Countdown 唤醒 |
+| `m` | L3c 仅 Alarm1 唤醒 |
+| `4` | L4 测流：约 20 s 后自动休眠 |
+| `1` | 重新执行 L1 |
+| `h` | 帮助 |
 
-原分散的 `TEST_PLAN` / `SOFTWARE` / `VERSION_ARCHIVE` 等已合并进上述文件，避免重复。
+卡住无法烧录时：按 **DIN** 上电 → 按住 **BOOT** → 点 **RESET** → 擦除/重烧。
 
-## L4 测流提示
+## 文档
 
-发 `4` → 倒计时内拔 USB，**拆掉 AMS1117**，仅功耗仪供 **P1**。  
-**实测 SLEEP：0.11～0.3 µA**（详见 [docs/l4-measure.md](docs/l4-measure.md)）。带 LDO 反灌时会虚高到 mA，属测法问题。
+完整文档见 [docs/README.md](docs/README.md)。
 
-## 许可证
+| 文档 | 内容 |
+|------|------|
+| [hardware.md](docs/hardware.md) | 电源域、引脚、原理图要点 |
+| [firmware.md](docs/firmware.md) | 软件流程、设计约束、配置宏 |
+| [test-plan.md](docs/test-plan.md) | L0～L4 验收与寄存器步骤 |
+| [power-measurement.md](docs/power-measurement.md) | 功耗测量方法与实测数据 |
+| [registers.md](docs/registers.md) | MAX31334 寄存器与 PSW 状态机 |
+| [CHANGELOG.md](docs/CHANGELOG.md) | 版本变更 |
 
-测试工程，按需使用。
+## 已知限制
+
+- USB 路径经 AMS1117；**极限休眠测流必须隔离 LDO**，否则反灌淹没 nA 结果。
+- L3a（仅 DIN）无定时后备，忘记按键将保持掉电直至 DIN 有效边沿。
+- 循环模式（`c`）依赖 RTC RAM 武装位；安全窗内可用 `a` / BOOT 退出。
+
+## 许可
+
+内部测试工程，按项目约定使用。

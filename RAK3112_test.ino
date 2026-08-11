@@ -2,7 +2,7 @@
  * @file RAK3112_test.ino
  * @brief MAX31334 + RAK3112 低功耗验证板测试固件（L1 / L2 + 防死循环菜单）
  *
- * 文档：README.md 与 docs/（overview / software / test-levels / registers / l4-measure）
+ * 文档：README.md 、 docs/（hardware / firmware / test-plan / power-measurement / registers）
  * 常量/宏：max31334_regs.h
  */
 

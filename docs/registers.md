@@ -1,8 +1,9 @@
-# MAX31334 寄存器位置与控制逻辑（规格书佐证）
+# MAX31334 Registers and PSW Control Logic
 
-文档来源：`d:\Downloads\文档\06_芯片与元器件规格书\max31334.pdf`  
-器件：MAX31334 Ultra-Low-Power Real Time Clock with Integrated Power Switch  
-页码均指该 PDF 页脚 `Analog Devices | N`。
+Source: Analog Devices MAX31334 datasheet (`max31334.pdf`).  
+Page numbers refer to the datasheet footer `Analog Devices | N`.
+
+This document is **datasheet-backed** register and state-machine reference for firmware on this board. For test procedures see [test-plan.md](./test-plan.md).
 
 ---
 
