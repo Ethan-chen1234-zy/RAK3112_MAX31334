@@ -37,6 +37,7 @@ Cold start (DIN / timer / alarm / POR)
 
 | Macro | Default | Meaning |
 |-------|---------|---------|
+| `FW_VERSION` | `"0.4.0"` | Firmware string; print at boot; keep in sync with git tag |
 | `PIN_RTC_SDA` / `PIN_RTC_SCL` | 17 / 18 | Wire1 pins |
 | `RUN_L0` | 1 | Run L0 at boot |
 | `RUN_L1` | 1 | Run L1 at boot |

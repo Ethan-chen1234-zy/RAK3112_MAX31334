@@ -8,6 +8,11 @@
 
 #include <stdint.h>
 
+/* ---------- 固件版本（发 Release 时与 git tag 对齐，如 v0.4.0）---------- */
+#ifndef FW_VERSION
+#define FW_VERSION "0.4.0"
+#endif
+
 /* ---------- I2C：本板 RTC 在 Wire1(GPIO17/18)，非默认 Wire(9/40) ---------- */
 #ifndef PIN_RTC_SDA
 #define PIN_RTC_SDA 17

@@ -38,6 +38,7 @@ void setup()
     Serial.println(F("\r\n========== BOOT =========="));
   }
   Serial.println(F("RAK3112_MAX31334 sleep gate test (L0~L4 + safe menu)"));
+  Serial.printf("FW %s\r\n", FW_VERSION);
   Serial.printf("L0=%d L1=%d AUTO=%d Timer=%us Alarm=%us L4arm=%us L4sleep=%us SAFE=%us\r\n",
                 RUN_L0, RUN_L1, L2_AUTO_IF_ARMED, (unsigned)L2_COUNTDOWN_SEC,
                 (unsigned)L3_ALARM_DELAY_SEC, (unsigned)L4_ARM_DELAY_SEC,

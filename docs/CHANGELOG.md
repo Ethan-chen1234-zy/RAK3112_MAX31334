@@ -6,14 +6,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/)-style sections.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-08-12
+
 ### Added
 
+- `FW_VERSION` in `board_config.h` (printed at boot); align with git tag on release
 - `hardware/` PDFs: board schematic, MAX31334 datasheet, RAK3112 / ESP32-S3 references
 - Root README section「给同事看什么」for GitHub handoff
+- K1 must / must-not table in README and `docs/test_guide.md`
 
 ### Changed
 
-- Split firmware into modules: `board_config.h`, `max31334.h/.cpp`, `test_levels.h/.cpp`, `app_menu.h/.cpp` (declarations in headers, definitions in sources)
+- Split firmware into modules: `board_config.h`, `max31334.h/.cpp`, `test_levels.h/.cpp`, `app_menu.h/.cpp`
 - Docs link to `hardware/` paths for schematic and datasheet
 
 ## [0.3.0] — 2026-08-11

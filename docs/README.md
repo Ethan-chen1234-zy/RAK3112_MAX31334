@@ -15,6 +15,7 @@
 | [power-measurement.md](./power-measurement.md) | Sleep current measurement procedure & results |
 | [registers.md](./registers.md) | MAX31334 register map (datasheet-backed) |
 | [CHANGELOG.md](./CHANGELOG.md) | Release / change history |
+| [release.md](./release.md) | Manual GitHub Release steps (no CI) |
 | [../hardware/](../hardware/) | Schematics and datasheets (PDF) |
 
 ## Reading order
