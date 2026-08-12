@@ -23,6 +23,7 @@
 
 ## 功能特性
 
+- L0：串口 / 引脚 / I2C ACK 冒烟
 - L1：I2C 探测、时历读写、晶振走时
 - L2：PSW 电源门控（单次 / 循环）+ 防死循环菜单
 - L3：唤醒源分项（DIN / Countdown / Alarm1）
@@ -32,19 +33,20 @@
 
 ```
 RAK3112_MAX31334/
-├── README.md                 # 本文件
-├── RAK3112_MAX31334.ino      # 应用固件
-├── max31334_regs.h           # 寄存器与编译配置
+├── README.md
+├── RAK3112_MAX31334.ino      # setup / loop
+├── board_config.h            # 引脚 / 时序宏
+├── max31334_regs.h           # 寄存器 / 位掩码
+├── max31334.h / .cpp         # RTC 驱动（声明 / 实现）
+├── test_levels.h / .cpp      # L1~L4
+├── app_menu.h / .cpp         # 串口菜单
 ├── .gitignore
 └── docs/
-    ├── test_guide.md         # 同事用：独立测试流程（优先看这个）
-    ├── hardware.md
-    ├── firmware.md
-    ├── test-plan.md
-    ├── power-measurement.md
-    ├── registers.md
-    └── CHANGELOG.md
+    ├── test_guide.md         # 同事用测试流程
+    └── ...
 ```
+
+时序与引脚改 `board_config.h`；寄存器定义见 `max31334_regs.h`。
 
 ## 环境要求
 
@@ -57,9 +59,9 @@ RAK3112_MAX31334/
 1. 打开 `RAK3112_MAX31334.ino`
 2. 开发板选择 **RAKwireless RAK3112**
 3. 选择正确 COM 口，上传
-4. 打开串口监视器（115200）；上电后自动执行 L1，随后进入菜单
+4. 打开串口监视器（115200）；上电后自动执行 **L0 → L1**，随后进入菜单
 
-时序宏见 `max31334_regs.h`（如 `L2_COUNTDOWN_SEC`、`L4_ARM_DELAY_SEC`）。
+时序宏见 `board_config.h`（如 `L2_COUNTDOWN_SEC`、`L4_ARM_DELAY_SEC`）。
 
 ## 串口命令
 
@@ -67,6 +69,8 @@ RAK3112_MAX31334/
 
 | 命令 | 功能 |
 |------|------|
+| `0` | L0 冒烟（串口 / 引脚 / I2C ACK） |
+| `1` | L1 I2C + RTC 走时 |
 | `s` | L2 单次休眠（DIN + Timer） |
 | `c` | L2 循环休眠（下次用 `a` 或 BOOT 退出） |
 | `a` | 取消循环武装，保持上电 |
@@ -74,7 +78,6 @@ RAK3112_MAX31334/
 | `t` | L3b 仅 Countdown 唤醒 |
 | `m` | L3c 仅 Alarm1 唤醒 |
 | `4` | L4 测流：约 20 s 后自动休眠 |
-| `1` | 重新执行 L1 |
 | `h` | 帮助 |
 
 卡住无法烧录时：按 **DIN** 上电 → 按住 **BOOT** → 点 **RESET** → 擦除/重烧。

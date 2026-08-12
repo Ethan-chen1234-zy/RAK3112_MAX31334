@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/)-style sections.
 
 ## [Unreleased]
 
+### Changed
+
+- Split firmware into modules: `board_config.h`, `max31334.h/.cpp`, `test_levels.h/.cpp`, `app_menu.h/.cpp` (declarations in headers, definitions in sources)
+
 ## [0.3.0] — 2026-08-11
 
 ### Changed
