@@ -29,6 +29,19 @@
 - L3：唤醒源分项（DIN / Countdown / Alarm1）
 - L4：测流专用进睡（发令后倒计时自动休眠，便于拔 USB）
 
+## 给同事看什么
+
+| 角色 / 目的 | 优先打开 |
+|-------------|---------|
+| 上手测试 | [docs/test_guide.md](docs/test_guide.md) |
+| 写硬件报告（设计 / 电源域） | [docs/hardware.md](docs/hardware.md) + [hardware/](hardware/) 原理图与手册 |
+| 运行原理（PSW / 唤醒） | [docs/registers.md](docs/registers.md) |
+| 电流结论与测流方法 | [docs/power-measurement.md](docs/power-measurement.md) |
+| 烧录与串口命令 | 本 README「编译与烧录」「串口命令」 |
+| 文档总索引 | [docs/README.md](docs/README.md) |
+
+固件实现细节一般不必先看；需要对照代码时从 `board_config.h`、`max31334.*`、`test_levels.*` 入手。
+
 ## 仓库结构
 
 ```
@@ -40,10 +53,11 @@ RAK3112_MAX31334/
 ├── max31334.h / .cpp         # RTC 驱动（声明 / 实现）
 ├── test_levels.h / .cpp      # L1~L4
 ├── app_menu.h / .cpp         # 串口菜单
-├── .gitignore
-└── docs/
-    ├── test_guide.md         # 同事用测试流程
-    └── ...
+├── hardware/                 # 原理图、数据手册 PDF
+├── docs/
+│   ├── test_guide.md         # 同事用测试流程
+│   └── ...
+└── .gitignore
 ```
 
 时序与引脚改 `board_config.h`；寄存器定义见 `max31334_regs.h`。
@@ -84,8 +98,9 @@ RAK3112_MAX31334/
 
 ## 文档
 
-- **给测试同事**：直接看 [docs/test_guide.md](docs/test_guide.md)（独立流程 + 验收 + 记录表）。
-- 设计细节： [docs/README.md](docs/README.md)。
+- **测试**： [docs/test_guide.md](docs/test_guide.md)
+- **硬件 PDF**： [hardware/](hardware/)
+- **文档索引**： [docs/README.md](docs/README.md)
 
 ## 已知限制
 

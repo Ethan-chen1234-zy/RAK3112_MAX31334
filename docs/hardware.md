@@ -7,8 +7,9 @@
 | Design | MAX31334_Test VA |
 | MCU module | RAK3112 (ESP32-S3) |
 | RTC | Analog Devices MAX31334 |
-| Schematic | `MAX31334_VA_260713.pdf` |
-| Datasheet | `max31334.pdf` |
+| Schematic | [hardware/MAX31334_VA_260713.pdf](../hardware/MAX31334_VA_260713.pdf) |
+| Datasheet | [hardware/max31334.pdf](../hardware/max31334.pdf) |
+| More PDFs | [hardware/](../hardware/) (module schematic, ESP32-S3 refs) |
 
 ## Purpose
 

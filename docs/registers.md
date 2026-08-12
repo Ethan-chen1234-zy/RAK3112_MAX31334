@@ -1,6 +1,6 @@
 # MAX31334 Registers and PSW Control Logic
 
-Source: Analog Devices MAX31334 datasheet (`max31334.pdf`).  
+Source: Analog Devices MAX31334 datasheet ([hardware/max31334.pdf](../hardware/max31334.pdf)).  
 Page numbers refer to the datasheet footer `Analog Devices | N`.
 
 This document is **datasheet-backed** register and state-machine reference for firmware on this board. For test procedures see [test-plan.md](./test-plan.md).
@@ -262,7 +262,7 @@ DIN 还可作为 **进睡触发**：`DSE=1`（p.16；`RTC_CONFIG2` Details p.24�
 
 ## 6. 与本验证板的接口关系（规格书 vs 原理图）
 
-| 项目 | 规格书说法 | 本板原理图（`MAX31334_VA_260713.pdf`） |
+| 项目 | 规格书说法 | 本板原理图（[MAX31334_VA_260713.pdf](../hardware/MAX31334_VA_260713.pdf)） |
 |------|------------|----------------------------------------|
 | PSW | 内部高边开关，ON 输出 VCC，OFF 拉到 0V（p.8） | `PSW` 作为 `PSW-CONTROL` 驱动 Q2→Q1，再切换 `VCC→VDD` |
 | DIN | Schmitt 输入；可唤醒/可进睡（p.8、p.16） | K1 → DIN，备注上升沿唤醒 |

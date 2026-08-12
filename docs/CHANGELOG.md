@@ -6,9 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/)-style sections.
 
 ## [Unreleased]
 
+### Added
+
+- `hardware/` PDFs: board schematic, MAX31334 datasheet, RAK3112 / ESP32-S3 references
+- Root README section「给同事看什么」for GitHub handoff
+
 ### Changed
 
 - Split firmware into modules: `board_config.h`, `max31334.h/.cpp`, `test_levels.h/.cpp`, `app_menu.h/.cpp` (declarations in headers, definitions in sources)
+- Docs link to `hardware/` paths for schematic and datasheet
 
 ## [0.3.0] — 2026-08-11
 

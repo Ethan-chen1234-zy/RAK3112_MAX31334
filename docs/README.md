@@ -2,6 +2,8 @@
 
 本目录为工程技术文档。入口请先阅读仓库根目录 [README.md](../README.md)。
 
+原理图与芯片手册 PDF 在仓库 [hardware/](../hardware/)，不在本目录。
+
 ## Contents
 
 | Document | Description |
@@ -13,11 +15,13 @@
 | [power-measurement.md](./power-measurement.md) | Sleep current measurement procedure & results |
 | [registers.md](./registers.md) | MAX31334 register map (datasheet-backed) |
 | [CHANGELOG.md](./CHANGELOG.md) | Release / change history |
+| [../hardware/](../hardware/) | Schematics and datasheets (PDF) |
 
 ## Reading order
 
 1. **test_guide.md** — 同事执行测试
-2. Root **README** — build, flash, serial menu
-3. **hardware** → **firmware** — how the board and code work
-4. **test-plan** / **power-measurement** — engineering detail
-5. **registers** — when implementing or debugging RTC / PSW
+2. Root **README** — build, flash, serial menu；「给同事看什么」表
+3. **hardware.md** + **../hardware/** PDF — board design
+4. **registers.md** — PSW / wake operating principle
+5. **power-measurement.md** / **test-plan.md** — results and register-level steps
+6. **firmware.md** — only if inspecting software architecture
